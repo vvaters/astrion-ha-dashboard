@@ -13,6 +13,14 @@ An Android app that turns the Sanytron Astrion HA100 remote into a Home Assistan
 
 Keep the stock app installed. It runs the infrared blaster.
 
+## Screenshots
+
+These use demo data, not a real home. The pages are the ones in `dashboard.example.json`, with one light left out.
+
+| Lights | Main | Media | Climate |
+|---|---|---|---|
+| <img src="docs/images/page-lights.png" alt="Lights page with brightness sliders and scene buttons" width="200"> | <img src="docs/images/page-main.png" alt="Main page with clock, weather, floorplan and two launcher tiles" width="200"> | <img src="docs/images/page-media.png" alt="Media page with two rows of Plex posters" width="200"> | <img src="docs/images/page-climate.png" alt="Climate page with thermostat controls" width="200"> |
+
 ## Changes since the last published version
 
 Compared with the previous `main` branch (the v0.2.0 app plus later README and docs edits).
