@@ -1,0 +1,58 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+captures/
+.cxx/
+__pycache__/
+*.pyc
+
+# APKs and anything extracted from one
+*.apk
+*.aab
+*.apks
+*.dex
+*.smali
+*.img
+apktool/
+jadx/
+decompiled/
+extracted/
+device-pull*/
+
+# Real config, tokens and keys
+dashboard.json
+*.local.json
+secrets.yaml
+secrets.properties
+.env
+.env.*
+*.token
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+adbkey*
+keystore.properties
+local.properties
+
+# Private notes, backups, logs, screenshots
+HANDOFF.md
+backup/
+backups/
+recovery/
+*.bak
+*.log
+logcat*.txt
+screenshots/
+screenshot*
+Screenshot*
+
+# IDE and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

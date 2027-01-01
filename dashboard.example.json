@@ -1,0 +1,385 @@
+{
+  "_comment": [
+    "Example config. Replace every YOUR_* and your_* placeholder.",
+    "Card options: docs/CONFIG.md. Button codes: docs/IR-CODES.md (the IR codes here are for LG TVs).",
+    "On the remote this file lives at /sdcard/astrion/dashboard.json and is re-read when the app resumes."
+  ],
+  "ha": {
+    "host": "http://YOUR_HA_HOST:8123",
+    "token": "YOUR_LONG_LIVED_ACCESS_TOKEN"
+  },
+  "startPage": 1,
+  "pages": [
+    {
+      "name": "Lights",
+      "cards": [
+        {
+          "type": "bubble_light",
+          "options": {
+            "entity_id": "light.your_light_1",
+            "name": "Light 1"
+          }
+        },
+        {
+          "type": "bubble_light",
+          "options": {
+            "entity_id": "light.your_light_2",
+            "name": "Light 2"
+          }
+        },
+        {
+          "type": "bubble_light",
+          "options": {
+            "entity_id": "light.your_light_3",
+            "name": "Light 3"
+          }
+        },
+        {
+          "type": "bubble_light",
+          "options": {
+            "entities": [
+              "light.your_light_4",
+              "light.your_light_5"
+            ],
+            "name": "Light group"
+          }
+        },
+        {
+          "type": "scene_grid",
+          "options": {
+            "layout": "row",
+            "scenes": [
+              {
+                "entity_id": "scene.your_scene_1",
+                "name": "Scene 1",
+                "color": "#663F51B5"
+              },
+              {
+                "entity_id": "scene.your_scene_2",
+                "name": "Scene 2",
+                "color": "#66009688"
+              },
+              {
+                "entity_id": "scene.your_scene_3",
+                "name": "Scene 3",
+                "color": "#665C6BC0"
+              },
+              {
+                "entity_id": "scene.your_scene_4",
+                "name": "Scene 4",
+                "color": "#66795548"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Main",
+      "showTitle": false,
+      "cards": [
+        {
+          "type": "clock_weather",
+          "variant": "compact",
+          "options": {
+            "entity_id": "weather.your_weather"
+          }
+        },
+        {
+          "type": "picture_elements",
+          "options": {
+            "image": "/sdcard/astrion/floorplan.png",
+            "elements": [
+              {
+                "entity_id": "light.your_light_4",
+                "x": 26,
+                "y": 16
+              },
+              {
+                "entity_id": "light.your_light_2",
+                "x": 14,
+                "y": 32
+              },
+              {
+                "entity_id": "light.your_light_3",
+                "x": 27,
+                "y": 73
+              },
+              {
+                "entity_id": "switch.your_switch_1",
+                "x": 84,
+                "y": 16
+              },
+              {
+                "entity_id": "light.your_light_6",
+                "x": 83,
+                "y": 64
+              },
+              {
+                "entity_id": "switch.your_switch_2",
+                "x": 59,
+                "y": 88
+              },
+              {
+                "entity_id": "switch.your_switch_3",
+                "icon_name": "coffee",
+                "x": 93,
+                "y": 16
+              },
+              {
+                "entities": [
+                  "light.your_light_4",
+                  "light.your_light_5",
+                  "light.your_light_2",
+                  "light.your_light_3",
+                  "light.your_light_6",
+                  "switch.your_switch_1",
+                  "switch.your_switch_2"
+                ],
+                "icon_name": "lights",
+                "x": 50,
+                "y": 45
+              }
+            ],
+            "all_off": false,
+            "full_bleed": true
+          }
+        },
+        {
+          "type": "button_grid",
+          "options": {
+            "tile_aspect": 1.17,
+            "icon_size": 96,
+            "buttons": [
+              {
+                "name": "Media",
+                "icon": "/sdcard/astrion/icons/plex.png",
+                "service": "script.turn_on",
+                "entity_id": "script.your_launch_script"
+              },
+              {
+                "name": "Relax",
+                "image": "/sdcard/astrion/icons/relax.png",
+                "icon_name": "spa",
+                "service": "scene.turn_on",
+                "entity_id": "scene.your_scene_1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Media",
+      "scroll": false,
+      "showTitle": false,
+      "cards": [
+        {
+          "type": "plex",
+          "options": {
+            "host": "http://YOUR_PLEX_HOST:32400",
+            "token": "YOUR_X_PLEX_TOKEN",
+            "play_entity": "media_player.your_plex_client",
+            "media_entity": "media_player.your_tv",
+            "source": "Plex"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Climate",
+      "scroll": false,
+      "showTitle": false,
+      "cards": [
+        {
+          "type": "climate",
+          "options": {
+            "entity_id": "climate.your_thermostat",
+            "name": "Thermostat"
+          }
+        }
+      ]
+    }
+  ],
+  "hotkeys": [
+    {
+      "key": "UP",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,560,560,560,560,560,560,560,560,560,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,1690,560"
+      }
+    },
+    {
+      "key": "DOWN",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,560,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,1690,560"
+      }
+    },
+    {
+      "key": "LEFT",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,560,560,560,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560"
+      }
+    },
+    {
+      "key": "RIGHT",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,1690,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,560,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560"
+      }
+    },
+    {
+      "key": "CENTER",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,560,560,1690,560,560,560,560,560,560,560,1690,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,560,560,1690,560"
+      }
+    },
+    {
+      "key": "BACK",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,560,560,560,560,1690,560,560,560,1690,560,560,560,560,560,1690,560,1690,560,1690,560,560,560,1690,560,560,560,1690,560,1690,560"
+      }
+    },
+    {
+      "key": "HOME",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,1690,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560"
+      }
+    },
+    {
+      "key": "POWER",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,1690,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560"
+      }
+    },
+    {
+      "key": "VOLUME_UP",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,560,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560"
+      }
+    },
+    {
+      "key": "VOLUME_DOWN",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,560,560,560,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560"
+      }
+    },
+    {
+      "key": "MUTE",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560"
+      }
+    },
+    {
+      "key": "PAGE_UP",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,560,560,560,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560"
+      }
+    },
+    {
+      "key": "PAGE_DOWN",
+      "service": "remote.send_command",
+      "entityId": "remote.your_ir_blaster",
+      "data": {
+        "command": "38000,9000,4500,560,560,560,560,560,1690,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560,560,560,560,560,560,560,560,560,560,560,560,560,560,560,560,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560,1690,560"
+      }
+    },
+    {
+      "key": "LIGHT",
+      "page": "Lights"
+    },
+    {
+      "key": "CURTAIN",
+      "page": "Climate"
+    },
+    {
+      "key": "SCENE",
+      "page": "Media"
+    },
+    {
+      "key": "AC",
+      "page": "Climate"
+    },
+    {
+      "key": "CUSTOM_1",
+      "page": "Main"
+    },
+    {
+      "key": "CUSTOM_2",
+      "service": "script.turn_on",
+      "entityId": "script.your_launch_script"
+    }
+  ],
+  "longHotkeys": [
+    {
+      "key": "POWER",
+      "device": "sleep"
+    },
+    {
+      "key": "PAGE_UP",
+      "service": "cover.open_cover",
+      "entityId": "cover.your_blinds"
+    },
+    {
+      "key": "PAGE_DOWN",
+      "service": "cover.close_cover",
+      "entityId": "cover.your_blinds"
+    },
+    {
+      "key": "CUSTOM_1",
+      "service": "scene.turn_on",
+      "entityId": "scene.your_scene_1"
+    },
+    {
+      "key": "CUSTOM_2",
+      "service": "scene.turn_on",
+      "entityId": "scene.your_scene_4"
+    },
+    {
+      "key": "CUSTOM_3",
+      "service": "scene.turn_on",
+      "entityId": "scene.your_scene_2"
+    },
+    {
+      "key": "CUSTOM_4",
+      "service": "scene.turn_on",
+      "entityId": "scene.your_scene_3"
+    }
+  ],
+  "keymap": {
+    "131": "HOME",
+    "132": "POWER",
+    "133": "VOICE",
+    "82": "SETTINGS",
+    "134": "LIGHT",
+    "135": "CURTAIN",
+    "136": "SCENE",
+    "137": "AC",
+    "138": "CUSTOM_1",
+    "139": "CUSTOM_3",
+    "140": "CUSTOM_4",
+    "141": "CUSTOM_2"
+  }
+}
