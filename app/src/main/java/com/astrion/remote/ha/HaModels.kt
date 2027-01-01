@@ -11,9 +11,7 @@ import kotlinx.serialization.json.JsonObject
 data class EntityState(
     val entityId: String,
     val state: String,
-    val attributes: JsonObject,
-    val lastChanged: String? = null,
-    val lastUpdated: String? = null
+    val attributes: JsonObject
 )
 
 sealed class ConnectionStatus {

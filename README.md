@@ -35,6 +35,8 @@ Added:
 
 Changed:
 
+- The app asks Home Assistant only for the entities your cards use, not every entity. If Home Assistant refuses, it falls back to all of them.
+- Updates stop while the screen is off or another app is in front, and the cards refresh when the dashboard is shown again.
 - Button presses made while disconnected are dropped. They no longer run later when the connection returns.
 - Dead connections are found sooner. The app checks on wake, after each command and when Wi-Fi returns.
 - After a rejected token, the app stops retrying in a loop. It tries again on wake or when Wi-Fi returns, at most once every 5 minutes.
@@ -91,6 +93,8 @@ adb shell am start -n com.astrion.remote/.MainActivity
 `dashboard.json` holds your Home Assistant token in plain text. Do not commit it. If you put real details in `default_dashboard.json` before building, the APK contains them too, so do not share that APK.
 
 ## Credits and license
+
+The idea of asking only for the entities in use came from [marcusadolfsson](https://github.com/marcusadolfsson/astrion-custom).
 
 The Plex card was adapted from [baes-cloud/astrion-dashboard](https://github.com/baes-cloud/astrion-dashboard).
 

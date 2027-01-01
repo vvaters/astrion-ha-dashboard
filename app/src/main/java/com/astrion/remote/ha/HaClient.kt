@@ -14,6 +14,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -23,6 +24,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -38,7 +40,7 @@ import javax.net.SocketFactory
 
 /**
  * One WebSocket per HA connection, per the protocol in the build brief section 4:
- * auth_required -> auth -> auth_ok -> get_states -> subscribe_events(state_changed),
+ * auth_required -> auth -> auth_ok -> subscribe_entities for the entities in [watch],
  * with an app-level ping every 30s and exponential-backoff reconnect.
  */
 class HaClient(
@@ -68,6 +70,17 @@ class HaClient(
     @Volatile
     private var received = 0L
     private var manuallyClosed = false
+
+    /** What to subscribe to. Empty until [watch] is called. */
+    private var watched: Set<String> = emptySet()
+    private var paused = false
+    private var subscriptionId: Int? = null
+
+    /** False until the current subscription has delivered its starting states. */
+    private var seeded = false
+
+    /** Turned off if HA refuses subscribe_entities; then we listen to everything instead. */
+    private var canFilter = true
 
     private val jsonFmt = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -114,6 +127,25 @@ class HaClient(
                 SystemClock.elapsedRealtime() - authRejectedAt < AUTH_RETRY_MS -> Unit
             else -> connect()
         }
+    }
+
+    /** Sets the entities to receive. Safe to call any time; does nothing if unchanged. */
+    @Synchronized
+    fun watch(entityIds: Set<String>) {
+        if (entityIds == watched) return
+        watched = entityIds
+        resubscribe()
+    }
+
+    /**
+     * Stops state updates while nothing is on screen, so a sleeping remote isn't woken by
+     * them. Commands still work. Resuming delivers a fresh copy of every watched entity.
+     */
+    @Synchronized
+    fun setPaused(value: Boolean) {
+        if (value == paused) return
+        paused = value
+        resubscribe()
     }
 
     /** Wi-Fi went away: drop the socket now so nothing sits in its buffer to be delivered later. */
@@ -348,8 +380,7 @@ class HaClient(
                 handshakeJob?.cancel()
                 reconnectAttempt = 0
                 _status.value = ConnectionStatus.AuthOk
-                requestStates()
-                subscribeEvents()
+                onConnected()
                 startPing()
             }
             "auth_invalid" -> {
@@ -384,9 +415,7 @@ class HaClient(
                     map[entityId] = EntityState(
                         entityId = entityId,
                         state = e["state"]?.jsonPrimitive?.contentOrNull ?: "",
-                        attributes = e["attributes"]?.jsonObject ?: JsonObject(emptyMap()),
-                        lastChanged = e["last_changed"]?.jsonPrimitive?.contentOrNull,
-                        lastUpdated = e["last_updated"]?.jsonPrimitive?.contentOrNull
+                        attributes = e["attributes"]?.jsonObject ?: JsonObject(emptyMap())
                     )
                 }
                 _entities.value = map
@@ -402,18 +431,65 @@ class HaClient(
         }
     }
 
-    private fun subscribeEvents() {
+    @Synchronized
+    private fun onConnected() {
+        subscriptionId = null // the old one died with its socket
+        resubscribe()
+    }
+
+    /** Replaces the live subscription with one matching [watched] and [paused]. */
+    @Synchronized
+    private fun resubscribe() {
+        if (!isConnected) return // onConnected() will do it
+        subscriptionId?.let { old ->
+            send(buildJsonObject {
+                put("id", nextId.getAndIncrement())
+                put("type", "unsubscribe_events")
+                put("subscription", old)
+            })
+        }
+        subscriptionId = null
+        seeded = false
+        // Never send an empty list: HA takes that to mean every entity.
+        if (paused || watched.isEmpty()) {
+            Log.i(TAG, "State updates off (paused=$paused)")
+            return
+        }
         val id = nextId.getAndIncrement()
-        send(buildJsonObject {
-            put("id", id)
-            put("type", "subscribe_events")
-            put("event_type", "state_changed")
-        })
+        subscriptionId = id
+        if (canFilter) {
+            send(buildJsonObject {
+                put("id", id)
+                put("type", "subscribe_entities")
+                putJsonArray("entity_ids") { watched.forEach { add(it) } }
+            })
+            Log.i(TAG, "Watching ${watched.size} entities")
+        } else {
+            requestStates()
+            send(buildJsonObject {
+                put("id", id)
+                put("type", "subscribe_events")
+                put("event_type", "state_changed")
+            })
+            Log.i(TAG, "Watching all entities")
+        }
     }
 
     private fun handleResult(obj: JsonObject) {
         val id = obj["id"]?.jsonPrimitive?.intOrNull ?: return
+        if (obj["success"]?.jsonPrimitive?.booleanOrNull == false) onRequestFailed(id, obj)
         pending.remove(id)?.complete(obj)
+    }
+
+    @Synchronized
+    private fun onRequestFailed(id: Int, obj: JsonObject) {
+        if (id != subscriptionId) return
+        Log.w(TAG, "Subscription refused: ${obj["error"]}")
+        subscriptionId = null
+        if (canFilter) {
+            canFilter = false
+            resubscribe()
+        }
     }
 
     private fun handleEvent(obj: JsonObject) {
@@ -425,6 +501,17 @@ class HaClient(
                 handler(event)
                 return
             }
+        }
+        applyStateEvent(id, event)
+    }
+
+    /** Synchronized, and checks the id, so a late event can't mix into a newer subscription. */
+    @Synchronized
+    private fun applyStateEvent(id: Int?, event: JsonObject) {
+        if (id == null || id != subscriptionId) return
+        if (canFilter) {
+            applyEntityChanges(event)
+            return
         }
         if (event["event_type"]?.jsonPrimitive?.contentOrNull != "state_changed") return
         val data = event["data"] as? JsonObject ?: return
@@ -439,11 +526,38 @@ class HaClient(
         val updated = EntityState(
             entityId = entityId,
             state = newState["state"]?.jsonPrimitive?.contentOrNull ?: "",
-            attributes = newState["attributes"]?.jsonObject ?: JsonObject(emptyMap()),
-            lastChanged = newState["last_changed"]?.jsonPrimitive?.contentOrNull,
-            lastUpdated = newState["last_updated"]?.jsonPrimitive?.contentOrNull
+            attributes = newState["attributes"]?.jsonObject ?: JsonObject(emptyMap())
         )
         _entities.update { it + (entityId to updated) }
+    }
+
+    /**
+     * subscribe_entities format: "a" has whole entities, "c" has only what changed, "r" lists
+     * removed ids. The first event is always an "a" with the starting states.
+     */
+    private fun applyEntityChanges(event: JsonObject) {
+        val map = HashMap(if (seeded) _entities.value else emptyMap())
+        (event["a"] as? JsonObject)?.forEach { (entityId, value) ->
+            val e = value as? JsonObject ?: return@forEach
+            map[entityId] = EntityState(entityId, e.str("s") ?: "", e["a"] as? JsonObject ?: JsonObject(emptyMap()))
+        }
+        (event["c"] as? JsonObject)?.forEach { (entityId, value) ->
+            val old = map[entityId] ?: return@forEach
+            val diff = value as? JsonObject ?: return@forEach
+            val changed = diff["+"] as? JsonObject
+            val dropped = (diff["-"] as? JsonObject)?.stringList("a").orEmpty()
+            map[entityId] = old.copy(
+                state = changed?.str("s") ?: old.state,
+                attributes = JsonObject(old.attributes + (changed?.get("a") as? JsonObject).orEmpty() - dropped.toSet())
+            )
+        }
+        event.stringList("r").forEach { map.remove(it) }
+        if (!seeded) {
+            seeded = true
+            val missing = watched - map.keys
+            Log.i(TAG, "Seeded ${map.size} entities; not in HA: ${missing.sorted()}")
+        }
+        _entities.value = map
     }
 
     private fun startPing() {

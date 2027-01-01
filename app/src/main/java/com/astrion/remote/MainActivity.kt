@@ -39,6 +39,7 @@ import com.astrion.remote.config.ConfigRepository
 import com.astrion.remote.config.ConfigResult
 import com.astrion.remote.config.DashboardConfig
 import com.astrion.remote.config.HotkeyConfig
+import com.astrion.remote.config.watchedEntities
 import com.astrion.remote.ha.ConnectionStatus
 import com.astrion.remote.ha.HaClient
 import com.astrion.remote.input.HardwareKeyRouter
@@ -294,6 +295,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Stopped means the screen is off or another app covers us: nothing to keep up to date.
+    override fun onStart() {
+        super.onStart()
+        session?.client?.setPaused(false)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        session?.client?.setPaused(true)
+    }
+
     override fun onPause() {
         super.onPause()
         problemVisible = false
@@ -491,6 +503,7 @@ class MainActivity : ComponentActivity() {
         if (session != null) return
         val config = loadConfig()
         val client = HaClient(config.ha.host, config.ha.token, ioScope)
+        client.watch(config.watchedEntities())
         client.connect()
         assist.client = client
         session = Session(config, client)
@@ -510,11 +523,13 @@ class MainActivity : ComponentActivity() {
         session = if (current == null || newConfig.ha != current.config.ha) {
             current?.client?.close()
             val client = HaClient(newConfig.ha.host, newConfig.ha.token, ioScope)
+            client.watch(newConfig.watchedEntities())
             client.connect()
             assist.client = client
             startBatteryReporter(newConfig)
             Session(newConfig, client)
         } else {
+            current.client.watch(newConfig.watchedEntities())
             current.copy(config = newConfig)
         }
     }
