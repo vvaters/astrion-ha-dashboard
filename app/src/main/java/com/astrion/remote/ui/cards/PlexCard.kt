@@ -56,9 +56,9 @@ import java.util.concurrent.TimeUnit
  * Plex poster rows (On Deck + Recently Added), adapted from baes-cloud/astrion-dashboard's
  * PlexCard for this app's card registry. Talks straight to the Plex server's HTTP API;
  * posters come pre-scaled from Plex's photo transcoder so the decode stays tiny.
- * Tapping an item runs "play_script" with its rating_key when configured (used for Plyn: the
- * script wakes the TV and opens the app on that exact item). Without one it plays via the HA
- * Plex client entity when online, else opens the Plex app on the TV (select_source).
+ * Tapping an item hands its title to "play_script" when configured (used for Plyn: the
+ * script wakes the TV, opens the app and resumes). Without one it plays via the HA Plex
+ * client entity when online, else opens the Plex app on the TV (select_source).
  */
 private data class PlexItem(val key: String, val ratingKey: String?, val type: String?, val title: String, val subtitle: String, val thumb: String?)
 private data class PlexRow(val title: String, val items: List<PlexItem>)
@@ -163,6 +163,21 @@ fun PlexCard(card: CardConfig, entities: Map<String, EntityState>, haClient: HaC
         pendingJob?.cancel()
         pendingMsg = "▶ ${item.title}…"
         pendingJob = scope.launch {
+            if (playScript != null) {
+                // Episodes and seasons carry the show's name as their title, so this resumes
+                // the show rather than forcing that exact episode.
+                lastPlayAt = System.currentTimeMillis()
+                haClient.callService(
+                    "script", playScript, null,
+                    buildJsonObject {
+                        put("title", item.title)
+                        put("resume", true)
+                    }
+                )
+                delay(4_000)
+                pendingMsg = null
+                return@launch
+            }
             // Season/show tiles are containers — resolve to the next unwatched episode.
             val playKey = resolvePlayableKey(host, token, item)
             if (playKey == null) {
@@ -173,16 +188,6 @@ fun PlexCard(card: CardConfig, entities: Map<String, EntityState>, haClient: HaC
             }
             if (!haClient.isConnected) {
                 pendingMsg = null
-                return@launch
-            }
-            if (playScript != null) {
-                lastPlayAt = System.currentTimeMillis()
-                haClient.callService(
-                    "script", playScript, null,
-                    buildJsonObject { put("rating_key", playKey) }
-                )
-                delay(4_000)
-                if (pendingMsg?.startsWith("▶") == true) pendingMsg = null
                 return@launch
             }
             if (clientOnline()) {

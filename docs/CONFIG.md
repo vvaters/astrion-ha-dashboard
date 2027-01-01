@@ -162,7 +162,7 @@ on an HA media_player, falling back to opening the Plex app on the TV.
 | `play_entity` | The HA media_player for the Plex client |
 | `media_entity` | The TV itself, for the `select_source` fallback |
 | `source` | Source name to select on the TV. Default `"Plex"`. |
-| `play_script` | Optional HA script to run when a poster is tapped. It receives the item's Plex key as `rating_key`, and replaces the other play methods. |
+| `play_script` | Optional HA script to run when a poster is tapped. It receives the item's `title` (the show's name for episodes and seasons) and `resume: true`, and replaces the other play methods. |
 
 Leave `host`/`token` blank and the card shows a hint instead of failing.
 
