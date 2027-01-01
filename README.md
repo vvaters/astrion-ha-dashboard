@@ -31,7 +31,7 @@ Added:
 - Connection bar. A red bar appears after 5 seconds without a connection and says whether the problem is Wi-Fi, the Home Assistant login or reaching Home Assistant.
 - `image`, `tile_aspect` and `icon_size` options for launcher buttons, and a built-in Relax picture.
 - `preset_labels` option to rename climate presets on screen.
-- `play_script` option to run your own Home Assistant script when a Plex poster is tapped.
+- `play_script` option to run your own Home Assistant script when a Plex poster is tapped. The script gets the exact movie or episode as `rating_key`. For a season or show, that is the next unwatched episode.
 
 Changed:
 
